@@ -2,6 +2,8 @@
 import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import {
   ArrowRight,
   GraduationCap,
@@ -14,6 +16,8 @@ import {
 } from "lucide-react";
 
 const Admissions = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
 
   const [form, setForm] = useState({
@@ -31,46 +35,52 @@ const Admissions = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  try {
-    const response = await axios.post(
-      `${import.meta.env.VITE_API_URL}/admissions`,
-      form
-    );
+    const token = localStorage.getItem("token");
 
-    toast.success(
-      `Admission submitted successfully! Your Application Number: ${response.data.applicationNumber}`,
-      {
-        position: "top-right",
-        autoClose: 8000,
-      }
-    );
+    if (!user || !token) {
+      toast.info("Please login to submit an application.");
+      navigate("/login");
+      return;
+    }
 
-    setForm({
-      studentName: "",
-      dateOfBirth: "",
-      gender: "",
-      classApplying: "",
-      parentName: "",
-      email: "",
-      phone: "",
-      address: "",
-    });
+    try {
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_URL}/admissions`,
+        form,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
-    setShowForm(false);
-  } catch (error) {
-    toast.error(
-      error.response?.data?.message ||
-        "Something went wrong. Please try again.",
-      {
-        position: "top-right",
-        autoClose: 4000,
-      }
-    );
-  }
-};
+      toast.success(
+        `Admission submitted! Application Number: ${response.data.applicationNumber}`,
+        { position: "top-right", autoClose: 8000 }
+      );
+
+      setForm({
+        studentName: "",
+        dateOfBirth: "",
+        gender: "",
+        classApplying: "",
+        parentName: "",
+        email: "",
+        phone: "",
+        address: "",
+      });
+
+      setShowForm(false);
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+        "Something went wrong. Please try again."
+      );
+    }
+  };
 
   const benefits = [
     {
